@@ -4,204 +4,321 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
 <title>PRESS MASTER</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial}
-header{padding:20px;background:#172b46;font-size:23px;font-weight:bold}
-main{max-width:650px;margin:auto;padding:14px}
+header{background:#172b46;padding:19px;font-size:24px;font-weight:bold}
+main{max-width:650px;margin:auto;padding:13px}
 .card{background:#1d2b40;padding:16px;border-radius:13px;margin:12px 0}
 input,select,button{width:100%;padding:13px;margin:6px 0;border:0;border-radius:8px;font-size:16px}
 button{background:#1685e5;color:white;font-weight:bold}
-.secondary{background:#40536d}
-.danger{background:#a43c3c}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.stat{background:#293e58;padding:14px;border-radius:9px}
-.stat b{display:block;font-size:22px;margin-top:8px}
-.item{padding:12px 0;border-bottom:1px solid #40516a}
-small{color:#b8c5d6}
-h3{margin-top:4px}
+.gray{background:#40536d}
+.red{background:#a43c3c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#293e58;padding:14px;border-radius:10px}
+.stat b{display:block;font-size:21px;margin-top:8px}
+.customer{background:#293e58;padding:15px;border-radius:10px;margin:9px 0}
+.customer button{margin-bottom:0}
+.item{border-bottom:1px solid #40516a;padding:12px 0;line-height:1.6}
+small{color:#b9c8da}
+.hidden{display:none}
+h3{margin-top:3px}
 </style>
 </head>
 <body>
-<header>PRESS MASTER</header>
+<header>📋 PRESS MASTER</header>
 <main>
-<div class="stats">
+
+<div id="home">
+<div class="grid">
+<div class="stat">Total Customers<b id="count">0</b></div>
 <div class="stat">Total Pieces<b id="pieces">0</b></div>
-<div class="stat">Total Bill<b id="bills">₹0</b></div>
-<div class="stat">Received<b id="received">₹0</b></div>
-<div class="stat">Pending<b id="pending">₹0</b></div>
+<div class="stat">Total Bill<b id="bill">₹0</b></div>
+<div class="stat">Total Jama<b id="paid">₹0</b></div>
+<div class="stat">Total Baaki<b id="due">₹0</b></div>
 </div>
 
 <div class="card">
-<h3>👤 Customer Add Karo</h3>
-<input id="cname" placeholder="Customer ka naam">
-<button onclick="addCustomer()">Save Customer</button>
+<h3>➕ Naya Customer</h3>
+<input id="newName" placeholder="Customer ka naam">
+<button onclick="addCustomer()">Customer Save Karo</button>
 </div>
 
 <div class="card">
-<h3>📦 Maal Ki Entry</h3>
-<select id="customer"></select>
-<select id="item">
-<option>School Shirt</option>
-<option>School Pant</option>
-<option>School Coat</option>
-<option>School Other</option>
-<option>Fancy Shirt</option>
-<option>Fancy Pant</option>
-<option>Fancy Other</option>
-</select>
-<input id="qty" type="number" min="1" placeholder="Pieces">
-<input id="rate" type="number" min="0" step="0.01" placeholder="Rate per piece ₹">
-<button onclick="addEntry()">Save Entry</button>
+<h3>📖 Customer Ki Diary</h3>
+<div id="customerList"></div>
+</div>
+
+<div class="card">
+<h3>📊 Sabka Kul Hisab</h3>
+<div id="grandTotal"></div>
+</div>
+
+<div class="card">
+<h3>💾 Backup</h3>
+<button onclick="backup()">Download Data Backup</button>
+<button class="gray" onclick="document.getElementById('restore').click()">Restore Backup</button>
+<input id="restore" type="file" accept=".json" hidden onchange="restore(this)">
+</div>
+</div>
+
+<div id="diary" class="hidden">
+<button class="gray" onclick="goHome()">← Wapas Customer List</button>
+
+<div class="card">
+<h2 id="diaryName">Customer Diary</h2>
+<div class="grid">
+<div class="stat">Total Bill<b id="dBill">₹0</b></div>
+<div class="stat">Jama<b id="dPaid">₹0</b></div>
+<div class="stat">Baaki<b id="dDue">₹0</b></div>
+<div class="stat">Pieces<b id="dPieces">0</b></div>
+</div>
+<button class="gray" onclick="renameCustomer()">Naam Badlo</button>
+<button class="red" onclick="deleteCustomer()">Customer Delete</button>
+</div>
+
+<div class="card">
+<h3>⚙️ Is Customer Ke Rates</h3>
+<small>Rate ek baar set karo. Agli entry mein automatically aayega.</small>
+<div id="rateFields"></div>
+<button class="gray" onclick="saveRates()">Rates Save Karo</button>
+</div>
+
+<div class="card">
+<h3>📦 Naya Maal Aaya</h3>
+<select id="dItem" onchange="fillRate()"></select>
+<input id="dQty" type="number" min="1" placeholder="Kitne pieces aaye?">
+<input id="dRate" type="number" min="0" step="0.01" placeholder="Rate per piece ₹">
+<button onclick="saveEntry()">Maal Ki Entry Save Karo</button>
 </div>
 
 <div class="card">
 <h3>💰 Payment Jama</h3>
-<select id="payCustomer"></select>
-<input id="amount" type="number" min="0.01" step="0.01" placeholder="Payment ₹">
-<button onclick="addPayment()">Save Payment</button>
+<input id="dAmount" type="number" min="0.01" step="0.01" placeholder="Kitne paise mile? ₹">
+<input id="dNote" placeholder="Payment note (optional)">
+<button onclick="savePayment()">Payment Save Karo</button>
 </div>
 
 <div class="card">
-<h3>📋 Customer Hisab</h3>
-<div id="accounts"></div>
+<h3>📜 Is Customer Ka Poora Hisab</h3>
+<div id="diaryHistory"></div>
 </div>
-
-<div class="card">
-<h3>📜 Entry History</h3>
-<select id="filter" onchange="render()">
-<option value="">All Customers</option>
-</select>
-<div id="history"></div>
-</div>
-
-<div class="card">
-<h3>📊 Monthly Report</h3>
-<div id="report"></div>
-</div>
-
-<div class="card">
-<h3>💾 Data Backup</h3>
-<button onclick="backup()">Download Backup</button>
-<button class="secondary" onclick="document.getElementById('restore').click()">Restore Backup</button>
-<input id="restore" type="file" accept=".json" hidden onchange="restore(this)">
 </div>
 </main>
+
 <script>
-let data=JSON.parse(localStorage.getItem("pressmaster")||
-'{"customers":[],"entries":[],"payments":[]}');
+const products=[
+"School Shirt","School Pant","School Coat",
+"School Sweater","School Tie","School Other",
+"Fancy Shirt","Fancy Pant","Fancy Coat",
+"Fancy Other"
+];
+
+let data;
+try{
+ data=JSON.parse(localStorage.getItem("pressmaster"))||
+ {customers:[],entries:[],payments:[]};
+}catch(e){
+ data={customers:[],entries:[],payments:[]};
+}
+data.customers=data.customers||[];
+data.entries=data.entries||[];
+data.payments=data.payments||[];
+let active=null;
 
 const $=id=>document.getElementById(id);
+const rupee=n=>"₹"+Number(n||0).toFixed(2);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
 function save(){
  localStorage.setItem("pressmaster",JSON.stringify(data));
  render();
+ if(active)openDiary(active);
 }
-function money(n){return "₹"+Number(n).toFixed(2)}
-function safe(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function totals(id){
+ let es=data.entries.filter(x=>x.customer===id);
+ let ps=data.payments.filter(x=>x.customer===id);
+ let bill=es.reduce((s,x)=>s+Number(x.total),0);
+ let paid=ps.reduce((s,x)=>s+Number(x.amount),0);
+ return {bill,paid,due:bill-paid,
+ pieces:es.reduce((s,x)=>s+Number(x.qty),0)};
 }
 function addCustomer(){
- let name=$("cname").value.trim();
+ let name=$("newName").value.trim();
  if(!name)return alert("Naam likho");
- data.customers.push({id:Date.now().toString()+Math.random(),name});
- $("cname").value="";
- save();
-}
-function addEntry(){
- let id=$("customer").value;
- let q=Number($("qty").value),r=Number($("rate").value);
- if(!id||q<1||r<0||!Number.isFinite(q*r))
- return alert("Sahi details bharo");
- data.entries.push({
+ data.customers.push({
  id:Date.now().toString()+Math.random(),
- customer:id,item:$("item").value,qty:q,rate:r,
- total:q*r,date:new Date().toISOString()
+ name,rates:{}
  });
- $("qty").value="";$("rate").value="";
+ $("newName").value="";
  save();
-}
-function addPayment(){
- let id=$("payCustomer").value,a=Number($("amount").value);
- if(!id||a<=0)return alert("Sahi payment bharo");
- data.payments.push({
- id:Date.now().toString()+Math.random(),
- customer:id,amount:a,date:new Date().toISOString()
- });
- $("amount").value="";
- save();
-}
-function balance(id){
- let bill=data.entries.filter(e=>e.customer===id).reduce((s,e)=>s+e.total,0);
- let paid=data.payments.filter(p=>p.customer===id).reduce((s,p)=>s+p.amount,0);
- return {bill,paid,due:bill-paid};
 }
 function render(){
- let opts=data.customers.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join("");
- $("customer").innerHTML=opts;
- $("payCustomer").innerHTML=opts;
- $("filter").innerHTML='<option value="">All Customers</option>'+opts;
-
- let bills=0,paid=0,pcs=0;
+ let all={bill:0,paid:0,due:0,pieces:0};
  data.customers.forEach(c=>{
- let b=balance(c.id);bills+=b.bill;paid+=b.paid;
+ let t=totals(c.id);
+ all.bill+=t.bill;all.paid+=t.paid;
+ all.due+=t.due;all.pieces+=t.pieces;
  });
- data.entries.forEach(e=>pcs+=e.qty);
- $("pieces").innerText=pcs;
- $("bills").innerText=money(bills);
- $("received").innerText=money(paid);
- $("pending").innerText=money(bills-paid);
+ $("count").innerText=data.customers.length;
+ $("pieces").innerText=all.pieces;
+ $("bill").innerText=rupee(all.bill);
+ $("paid").innerText=rupee(all.paid);
+ $("due").innerText=rupee(all.due);
 
- $("accounts").innerHTML=data.customers.map(c=>{
- let b=balance(c.id);
- return `<div class="item"><b>${safe(c.name)}</b>
- <br>Bill: ${money(b.bill)} | Jama: ${money(b.paid)}
- <br><b>Baaki: ${money(b.due)}</b>
- <button class="secondary" onclick="editCustomer('${c.id}')">Change Name</button>
+ $("customerList").innerHTML=data.customers.map(c=>{
+ let t=totals(c.id);
+ return `<div class="customer">
+ <b>👤 ${esc(c.name)}</b>
+ <br><small>Pieces: ${t.pieces} | Bill: ${rupee(t.bill)}</small>
+ <br><small>Jama: ${rupee(t.paid)} | Baaki: ${rupee(t.due)}</small>
+ <button onclick="openDiary('${c.id}')">📖 Iski Diary Kholo</button>
  </div>`;
- }).join("")||"Customer add karo.";
+ }).join("")||"Abhi koi customer nahi hai.";
 
- let f=$("filter").value;
- $("history").innerHTML=[...data.entries].reverse()
- .filter(e=>!f||e.customer===f).map(e=>{
- let c=data.customers.find(x=>x.id===e.customer);
- return `<div class="item">${safe(c?.name||"Unknown")}
- <br>${safe(e.item)}: ${e.qty} × ${money(e.rate)}
- <br><b>${money(e.total)}</b>
- <br><small>${new Date(e.date).toLocaleString("en-IN")}</small></div>`;
- }).join("")||"No entries.";
-
- let month=new Date().toISOString().slice(0,7);
- let me=data.entries.filter(e=>e.date.slice(0,7)===month);
- let mp=data.payments.filter(p=>p.date.slice(0,7)===month);
- $("report").innerHTML=`This month<br>Pieces: ${me.reduce((s,e)=>s+e.qty,0)}
- <br>Bill: ${money(me.reduce((s,e)=>s+e.total,0))}
- <br>Payment received: ${money(mp.reduce((s,p)=>s+p.amount,0))}`;
+ $("grandTotal").innerHTML=`
+ Total Pieces: <b>${all.pieces}</b><br>
+ Total Bill: <b>${rupee(all.bill)}</b><br>
+ Total Jama: <b>${rupee(all.paid)}</b><br>
+ <hr><h3>Total Baaki: ${rupee(all.due)}</h3>`;
 }
-function editCustomer(id){
+function goHome(){
+ active=null;
+ $("home").classList.remove("hidden");
+ $("diary").classList.add("hidden");
+ render();
+}
+function openDiary(id){
+ active=id;
  let c=data.customers.find(x=>x.id===id);
- let name=prompt("New customer name",c.name);
- if(name&&name.trim()){c.name=name.trim();save();}
+ if(!c)return goHome();
+ $("home").classList.add("hidden");
+ $("diary").classList.remove("hidden");
+ $("diaryName").innerText="📖 "+c.name+" Ki Diary";
+
+ let t=totals(id);
+ $("dBill").innerText=rupee(t.bill);
+ $("dPaid").innerText=rupee(t.paid);
+ $("dDue").innerText=rupee(t.due);
+ $("dPieces").innerText=t.pieces;
+
+ $("rateFields").innerHTML=products.map((p,i)=>
+ `<div class="item">${esc(p)}
+ <input type="number" min="0" step="0.01"
+ id="rate${i}" placeholder="Rate ₹"
+ value="${c.rates?.[p]??""}">
+ </div>`).join("");
+
+ $("dItem").innerHTML=products.map(p=>
+ `<option>${esc(p)}</option>`).join("");
+ fillRate();
+
+ let history=[
+ ...data.entries.filter(x=>x.customer===id).map(x=>({...x,type:"entry"})),
+ ...data.payments.filter(x=>x.customer===id).map(x=>({...x,type:"payment"}))
+ ].sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+ $("diaryHistory").innerHTML=history.map(x=>{
+ let date=new Date(x.date).toLocaleString("en-IN");
+ if(x.type==="entry")return `
+ <div class="item">
+ <b>📦 Maal Aaya</b><br>
+ ${esc(x.item)}<br>
+ ${x.qty} pieces × ${rupee(x.rate)}
+ <br>Bill: <b>${rupee(x.total)}</b>
+ <br><small>${date}</small>
+ <button class="red" onclick="deleteRecord('entries','${x.id}')">Delete Entry</button>
+ </div>`;
+ return `<div class="item">
+ <b>💰 Payment Jama</b><br>
+ Amount: ${rupee(x.amount)}
+ <br>${esc(x.note||"")}
+ <br><small>${date}</small>
+ <button class="red" onclick="deleteRecord('payments','${x.id}')">Delete Payment</button>
+ </div>`;
+ }).join("")||"Is customer ki diary abhi khaali hai.";
+}
+function fillRate(){
+ let c=data.customers.find(x=>x.id===active);
+ if(c)$("dRate").value=c.rates?.[$("dItem").value]??"";
+}
+function saveRates(){
+ let c=data.customers.find(x=>x.id===active);
+ if(!c)return;
+ c.rates=c.rates||{};
+ products.forEach((p,i)=>{
+ let v=$("rate"+i).value;
+ if(v!=="")c.rates[p]=Number(v);
+ else delete c.rates[p];
+ });
+ save();alert("Customer ke rates save ho gaye!");
+}
+function saveEntry(){
+ let q=Number($("dQty").value),r=Number($("dRate").value);
+ if(!active||q<=0||r<0||$("dRate").value==="")
+ return alert("Pieces aur rate sahi bharo");
+ data.entries.push({
+ id:Date.now().toString()+Math.random(),
+ customer:active,item:$("dItem").value,
+ qty:q,rate:r,total:q*r,date:new Date().toISOString()
+ });
+ $("dQty").value="";
+ save();
+ alert("Maal ki entry save ho gayi!");
+}
+function savePayment(){
+ let a=Number($("dAmount").value);
+ if(!active||a<=0)return alert("Sahi payment bharo");
+ data.payments.push({
+ id:Date.now().toString()+Math.random(),
+ customer:active,amount:a,
+ note:$("dNote").value.trim(),date:new Date().toISOString()
+ });
+ $("dAmount").value="";$("dNote").value="";
+ save();
+ alert("Payment save ho gaya!");
+}
+function deleteRecord(type,id){
+ if(!confirm("Ye record delete karna hai?"))return;
+ data[type]=data[type].filter(x=>x.id!==id);
+ save();
+}
+function renameCustomer(){
+ let c=data.customers.find(x=>x.id===active);
+ let n=prompt("Naya naam",c.name);
+ if(n&&n.trim()){c.name=n.trim();save();}
+}
+function deleteCustomer(){
+ if(!confirm("Customer aur uski saari entries delete hongi. Pakka?"))return;
+ data.customers=data.customers.filter(x=>x.id!==active);
+ data.entries=data.entries.filter(x=>x.customer!==active);
+ data.payments=data.payments.filter(x=>x.customer!==active);
+ active=null;save();goHome();
 }
 function backup(){
- let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ let b=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  let a=document.createElement("a");
- a.href=URL.createObjectURL(blob);a.download="PRESS-MASTER-Backup.json";a.click();
+ a.href=URL.createObjectURL(b);
+ a.download="PRESS-MASTER-Backup.json";a.click();
  URL.revokeObjectURL(a.href);
 }
 function restore(input){
- let file=input.files[0];if(!file)return;
+ let f=input.files[0];if(!f)return;
  let reader=new FileReader();
  reader.onload=()=>{
  try{
  let d=JSON.parse(reader.result);
  if(!Array.isArray(d.customers)||!Array.isArray(d.entries)||!Array.isArray(d.payments))throw 0;
- if(confirm("Current data replace karna hai?")){
- data=d;save();alert("Backup restored");
+ if(confirm("Purana data replace hoga. Restore karein?")){
+ data=d;save();goHome();alert("Backup restored!");
  }
- }catch(e){alert("Invalid backup file")}
+ }catch(e){alert("Backup file sahi nahi hai");}
  };
- reader.readAsText(file);input.value="";
+ reader.readAsText(f);input.value="";
 }
 render();
 </script>
