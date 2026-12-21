@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRESS MASTER</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{background:#17263d;padding:20px;font-size:23px;font-weight:bold}
+main{max-width:700px;margin:auto;padding:15px}
+.card{background:#1d2b40;padding:16px;border-radius:12px;margin:12px 0}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:0;border-radius:7px;font-size:15px}
+button{background:#1685e5;color:white;font-weight:bold}
+small{color:#aabbd0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#263b56;padding:14px;border-radius:10px}
+.stat b{font-size:22px;display:block;margin-top:8px}
+.item{padding:12px 0;border-bottom:1px solid #40516a}
+.danger{background:#a43c3c}
+</style>
+</head>
+<body>
+<header>PRESS MASTER <small> | Shop Management</small></header>
+<main>
+<div id="login" class="card">
+<h3>Login</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="loginMsg"></p>
+</div>
+
+<div id="app" style="display:none">
+<div class="card">
+Welcome, <b id="userEmail"></b>
+<button class="danger" onclick="logout()">Logout</button>
+</div>
+
+<div class="stats">
+<div class="stat">Total Pieces<b id="pieces">0</b></div>
+<div class="stat">Total Bill<b id="bills">₹0</b></div>
+<div class="stat">Received<b id="received">₹0</b></div>
+<div class="stat">Pending<b id="pending">₹0</b></div>
+</div>
+
+<div class="card">
+<h3>Customer Add Karo</h3>
+<input id="customerName" placeholder="Customer ka naam">
+<button onclick="addCustomer()">Save Customer</button>
+</div>
+
+<div class="card">
+<h3>Maal ki Entry</h3>
+<select id="customerSelect"></select>
+<select id="item">
+<option>School Shirt</option>
+<option>School Pant</option>
+<option>School Coat</option>
+<option>Fancy Shirt</option>
+<option>Fancy Pant</option>
+<option>Other</option>
+</select>
+<input id="qty" type="number" min="1" placeholder="Kitne pieces?">
+<input id="rate" type="number" min="0" placeholder="Rate per piece ₹">
+<button onclick="addEntry()">Save Entry</button>
+</div>
+
+<div class="card">
+<h3>Payment Jama Karo</h3>
+<select id="paymentCustomer"></select>
+<input id="amount" type="number" min="1" placeholder="Kitne paise mile? ₹">
+<button onclick="addPayment()">Save Payment</button>
+</div>
+
+<div class="card">
+<h3>Customer Hisab</h3>
+<div id="customerList"></div>
+</div>
+
+<div class="card">
+<h3>Recent Entries</h3>
+<div id="history"></div>
+</div>
+</div>
+</main>
+
+<script>
+// Firebase Console se apna config yahan paste karo
+const firebaseConfig = {
+ apiKey: "PASTE_API_KEY",
+ authDomain: "PASTE_AUTH_DOMAIN",
+ databaseURL: "PASTE_DATABASE_URL",
+ projectId: "PASTE_PROJECT_ID",
+ appId: "PASTE_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth();
+const db=firebase.database();
+
+let customers={},entries={},payments={};
+
+function login(){
+ auth.signInWithEmailAndPassword(
+  email.value.trim(),password.value
+ ).catch(e=>loginMsg.innerText=e.message);
+}
+function logout(){auth.signOut()}
+auth.onAuthStateChanged(user=>{
+ if(user){
+  login.style.display="none";
+  app.style.display="block";
+  userEmail.innerText=user.email;
+  startSync();
+ }else{
+  login.style.display="block";
+  app.style.display="none";
+ }
+});
+
+function startSync(){
+ ["customers","entries","payments"].forEach(key=>{
+  db.ref(key).on("value",s=>{
+   if(key==="customers")customers=s.val()||{};
+   if(key==="entries")entries=s.val()||{};
+   if(key==="payments")payments=s.val()||{};
+   render();
+  });
+ });
+}
+function addCustomer(){
+ let name=customerName.value.trim();
+ if(!name)return alert("Naam likho");
+ db.ref("customers").push({name}).then(()=>{
+  customerName.value="";
+ });
+}
+function addEntry(){
+ let cid=customerSelect.value;
+ let itemName=item.value;
+ let q=Number(qty.value),r=Number(rate.value);
+ if(!cid||q<1||r<0||!Number.isFinite(q*r))
+ return alert("Sahi details bharo");
+ db.ref("entries").push({
+  customer:cid,item:itemName,qty:q,rate:r,
+  total:q*r,date:Date.now()
+ });
+ qty.value="";rate.value="";
+}
+function addPayment(){
+ let cid=paymentCustomer.value;
+ let a=Number(amount.value);
+ if(!cid||a<=0)return alert("Sahi amount bharo");
+ db.ref("payments").push({
+  customer:cid,amount:a,date:Date.now()
+ });
+ amount.value="";
+}
+function render(){
+ let c=Object.entries(customers);
+ customerSelect.innerHTML=c.map(([id,v])=>
+ `<option value="${id}">${safe(v.name)}</option>`).join("");
+ paymentCustomer.innerHTML=customerSelect.innerHTML;
+
+ let totalPieces=0,totalBill=0,totalPaid=0;
+ let balances={};
+ c.forEach(([id])=>balances[id]={bill:0,paid:0});
+ Object.values(entries).forEach(e=>{
+  totalPieces+=Number(e.qty)||0;
+  totalBill+=Number(e.total)||0;
+  if(balances[e.customer])balances[e.customer].bill+=Number(e.total)||0;
+ });
+ Object.values(payments).forEach(p=>{
+  totalPaid+=Number(p.amount)||0;
+  if(balances[p.customer])balances[p.customer].paid+=Number(p.amount)||0;
+ });
+ pieces.innerText=totalPieces;
+ bills.innerText="₹"+totalBill;
+ received.innerText="₹"+totalPaid;
+ pending.innerText="₹"+(totalBill-totalPaid);
+
+ customerList.innerHTML=c.map(([id,v])=>{
+  let b=balances[id];
+  return `<div class="item"><b>${safe(v.name)}</b><br>
+  Bill ₹${b.bill} | Jama ₹${b.paid} |
+  <b>Baaki ₹${b.bill-b.paid}</b></div>`;
+ }).join("")||"Abhi customer nahi hai";
+
+ let rows=Object.values(entries).sort((a,b)=>b.date-a.date).slice(0,30);
+ history.innerHTML=rows.map(e=>
+ `<div class="item">${safe(customers[e.customer]?.name||"Customer")}<br>
+ ${safe(e.item)} – ${e.qty} pcs × ₹${e.rate} = <b>₹${e.total}</b>
+ <br><small>${new Date(e.date).toLocaleString("en-IN")}</small></div>`
+ ).join("")||"Abhi entry nahi hai";
+}
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+</script>
+</body>
+</html>
